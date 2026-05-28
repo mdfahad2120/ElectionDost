@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>ElectionDost v2.3 🗳️</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#FAFAFA;overflow-x:hidden}
+:root{
+  --f:'DM Sans',system-ui,sans-serif;
+  --fd:'DM Serif Display',Georgia,serif;
+  --bg:#FAFAFA;--surface:#FFF;--border:#DBDBDB;--border2:#F0F0F0;
+  --ink:#0A0A0A;--ink2:#3A3A3A;--ink3:#737373;--ink4:#ADADAD;
+  --saf:#E8470A;--saf2:#FF6B2B;--saf3:#FF9A3C;
+  --grn:#1A7A38;--grn2:#22A84C;
+  --s1:0 1px 4px rgba(0,0,0,.06);
+  --s2:0 4px 20px rgba(0,0,0,.08);
+  --s3:0 12px 40px rgba(0,0,0,.12);
+  --s4:0 24px 64px rgba(0,0,0,.16);
+  --r1:8px;--r2:12px;--r3:16px;--r4:20px;--r5:24px;--rF:999px;
+  --t-xs:11px;--t-sm:13px;--t-md:15px;--t-lg:17px;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes slideR{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideL{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes heroGrad{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes splashScale{from{opacity:0;transform:scale(.7) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes splashBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes float0{0%,100%{transform:translateY(0) rotate(0deg)}40%{transform:translateY(-14px) rotate(3deg)}}
+@keyframes float1{0%,100%{transform:translateX(0)}50%{transform:translateX(12px) rotate(-4deg)}}
+@keyframes dotPulse{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+@keyframes numberIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes progress{from{width:0%}to{width:100%}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.screen{animation:fadeUp .32s cubic-bezier(.22,1,.36,1) both}
+.scaleIn{animation:scaleIn .3s cubic-bezier(.34,1.56,.64,1) both}
+.press{transition:transform .1s ease,opacity .1s ease;cursor:pointer}
+.press:active{transform:scale(.97);opacity:.88}
+.card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r4);box-shadow:var(--s1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:var(--f);font-weight:600;font-size:var(--t-md);border:none;border-radius:var(--rF);cursor:pointer;transition:all .18s ease;white-space:nowrap}
+.btn:active{transform:scale(.96)}
+.btn-primary{background:linear-gradient(135deg,#E8470A,#FF6B2B,#FF9A3C);color:white;box-shadow:0 4px 18px rgba(232,71,10,.32)}
+.btn-ghost{background:transparent;color:var(--ink2);border:1.5px solid var(--border)}
+.input{width:100%;font-family:var(--f);font-size:var(--t-md);color:var(--ink);background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r3);padding:13px 16px;outline:none;transition:border-color .2s,box-shadow .2s}
+.input:focus{border-color:var(--saf2);box-shadow:0 0 0 4px rgba(232,71,10,.08)}
+::-webkit-scrollbar{width:0}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+const API = "https://api.anthropic.com/v1/messages";
+
+// ── BACKGROUND ──
+const BG = () => (
+  <div style={{position:"fixed",inset:0,zIndex:0,pointerEvents:"none",overflow:"hidden"}}>
+    <div style={{position:"absolute",inset:0,background:"linear-gradient(160deg,#FFF8F4 0%,#FAFFF6 45%,#F4FFF8 100%)"}}/>
+    {[{x:"3%",y:"6%",t:0,dur:"9s",d:"0s"},{x:"83%",y:"3%",t:1,dur:"11s",d:"1s"},{x:"10%",y:"55%",t:2,dur:"8s",d:".5s"},{x:"76%",y:"50%",t:3,dur:"10s",d:"2s"},{x:"48%",y:"7%",t:4,dur:"7.5s",d:"3s"},{x:"90%",y:"75%",t:0,dur:"12s",d:".8s"},{x:"2%",y:"82%",t:3,dur:"10s",d:"1.5s"}].map(({x,y,t,dur,d},i)=>(
+      <div key={i} style={{position:"absolute",left:x,top:y,animation:`float${i%2} ${dur} ease-in-out ${d} infinite`,opacity:.18}}>
+        {t===0&&<svg width="46" height="46" viewBox="0 0 64 64" fill="none"><rect x="8" y="22" width="48" height="36" rx="4" stroke="#E8470A" strokeWidth="2.5"/><rect x="16" y="8" width="32" height="17" rx="3" stroke="#E8470A" strokeWidth="2.5"/><rect x="24" y="30" width="16" height="5" rx="2.5" fill="#E8470A"/><circle cx="32" cy="50" r="4" fill="#E8470A"/></svg>}
+        {t===1&&<svg width="44" height="44" viewBox="0 0 64 64" fill="none"><path d="M20 52C20 52 11 43 11 33c0-7 4-11 11-11V16c0-3.5 3.5-5.5 6.5-4.5 0 0 1-5 5.5-5s5.5 5 5.5 5 3-2 6 0 3 6 3 6V33c0 10-7 19-7 19z" stroke="#1A7A38" strokeWidth="2.5" strokeLinejoin="round"/><rect x="4" y="50" width="12" height="5" rx="2.5" fill="#1A7A38"/></svg>}
+        {t===2&&<svg width="48" height="48" viewBox="0 0 64 64" fill="none"><rect x="5" y="10" width="54" height="38" rx="6" stroke="#E8470A" strokeWidth="2.5"/><circle cx="16" cy="35" r="3.5" stroke="#E8470A" strokeWidth="2"/><circle cx="28" cy="35" r="3.5" stroke="#E8470A" strokeWidth="2"/><circle cx="40" cy="35" r="3.5" stroke="#E8470A" strokeWidth="2"/><circle cx="52" cy="35" r="3.5" stroke="#E8470A" strokeWidth="2"/></svg>}
+        {t===3&&<svg width="42" height="42" viewBox="0 0 64 64" fill="none"><rect x="7" y="7" width="50" height="50" rx="7" stroke="#1A7A38" strokeWidth="2.5"/><path d="M18 32L28 43L46 21" stroke="#1A7A38" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+        {t===4&&<svg width="30" height="30" viewBox="0 0 64 64" fill="none"><path d="M32 6L37 24H56L41 35L46 53L32 42L18 53L23 35L8 24H27Z" stroke="#E8470A" strokeWidth="2.5" fill="#E8470A" fillOpacity=".2"/></svg>}
+      </div>
+    ))}
+    <div style={{position:"absolute",top:"12%",right:"-5%",width:240,height:240,borderRadius:"50%",background:"radial-gradient(circle,rgba(232,71,10,.055),transparent 68%)"}}/>
+    <div style={{position:"absolute",bottom:"10%",left:"-6%",width:280,height:280,borderRadius:"50%",background:"radial-gradient(circle,rgba(26,122,56,.045),transparent 68%)"}}/>
+  </div>
+);
+
+// ── SPLASH ──
+const Splash = ({ done }) => {
+  const [p,setP]=useState(0);
+  useEffect(()=>{
+    const ts=[setTimeout(()=>setP(1),150),setTimeout(()=>setP(2),650),setTimeout(()=>setP(3),1200),setTimeout(()=>setP(4),2100),setTimeout(done,2700)];
+    return()=>ts.forEach(clearTimeout);
+  },[]);
+  return(
+    <div style={{position:"fixed",inset:0,zIndex:999,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",background:p>=4?"#FAFAFA":"#0A0A0A",transition:"background .6s ease",overflow:"hidden"}}>
+      {p>=1&&[...Array(8)].map((_,i)=>(
+        <div key={i} style={{position:"absolute",top:"50%",left:"50%",width:"1.5px",height:"55%",transformOrigin:"top",transform:`translateX(-50%) rotate(${i*45}deg)`,background:`linear-gradient(to bottom,${i%2===0?"rgba(232,71,10,.28)":"rgba(26,122,56,.18)"},transparent)`,opacity:p>=4?0:1,transition:"opacity .5s ease"}}/>
+      ))}
+      <div style={{position:"relative",zIndex:2,display:"flex",flexDirection:"column",alignItems:"center"}}>
+        <div style={{width:96,height:96,borderRadius:28,background:"linear-gradient(145deg,#E8470A,#FF6B2B)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:52,boxShadow:"0 20px 60px rgba(232,71,10,.5)",animation:p>=1?"splashScale .6s cubic-bezier(.34,1.56,.64,1) both":"none",border:"2px solid rgba(255,255,255,.15)",marginBottom:24}}>🗳️</div>
+        {p>=2&&(
+          <div style={{textAlign:"center",animation:"splashScale .5s cubic-bezier(.34,1.56,.64,1) both"}}>
+            <h1 style={{fontFamily:"'DM Serif Display',Georgia,serif",fontSize:"2.6rem",fontWeight:400,color:p>=4?"#0A0A0A":"white",letterSpacing:"-.5px",lineHeight:1,transition:"color .5s ease"}}>
+              Election<span style={{color:"#FF6B2B"}}>Dost</span>
+            </h1>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:8}}>
+              <div style={{width:24,height:1.5,background:p>=4?"#DBDBDB":"rgba(255,255,255,.2)"}}/>
+              <span style={{fontSize:".65rem",fontWeight:600,color:p>=4?"#737373":"rgba(255,255,255,.5)",letterSpacing:"3px",textTransform:"uppercase"}}>v 2.3</span>
+              <div style={{width:24,height:1.5,background:p>=4?"#DBDBDB":"rgba(255,255,255,.2)"}}/>
+            </div>
+          </div>
+        )}
+        {p>=3&&<p style={{marginTop:16,fontSize:".875rem",fontWeight:500,color:p>=4?"#737373":"rgba(255,255,255,.55)",animation:"fadeUp .4s ease both",transition:"color .5s",textAlign:"center"}}>Pehli Baar Vote? <strong style={{color:"#FF6B2B"}}>Ghabrao Mat!</strong> 🇮🇳</p>}
+      </div>
+      {p>=3&&(
+        <div style={{position:"absolute",bottom:56,left:"50%",transform:"translateX(-50%)",width:160}}>
+          <div style={{height:2,background:"rgba(255,255,255,.12)",borderRadius:999,overflow:"hidden"}}>
+            <div style={{height:"100%",background:"linear-gradient(135deg,#E8470A,#FF6B2B,#FF9A3C)",transformOrigin:"left",animation:"splashBar 1.4s cubic-bezier(.4,0,.2,1) forwards"}}/>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── TOP BAR ──
+const TopBar = ({screen,nav}) => {
+  const meta={chat:{t:"AI Chat",e:"🤖"},simulator:{t:"Booth Day",e:"🎮"},mythbuster:{t:"Myth Buster",e:"💥"},pincode:{t:"Constituency",e:"📍"},quiz:{t:"Quiz",e:"🧠"},votercard:{t:"Rights Card",e:"🪪"}}[screen];
+  if(!meta) return null;
+  return(
+    <div style={{position:"sticky",top:0,zIndex:50,background:"rgba(250,250,250,.94)",backdropFilter:"blur(20px)",borderBottom:"1px solid #F0F0F0",padding:"14px 16px",display:"flex",alignItems:"center",gap:12}}>
+      <button className="press" onClick={()=>nav("home")} style={{width:38,height:38,borderRadius:12,background:"#FAFAFA",border:"1px solid #DBDBDB",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,cursor:"pointer",flexShrink:0}}>‹</button>
+      <span style={{fontSize:20}}>{meta.e}</span>
+      <span style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.15rem",color:"#0A0A0A",flex:1}}>{meta.t}</span>
+      <div style={{width:8,height:8,borderRadius:"50%",background:"#22c55e",boxShadow:"0 0 8px rgba(34,197,94,.6)"}}/>
+    </div>
+  );
+};
+
+// ── BOTTOM NAV ──
+const NAV=[{id:"home",icon:"🏠",label:"Home"},{id:"chat",icon:"🤖",label:"Chat"},{id:"simulator",icon:"🎮",label:"Booth"},{id:"mythbuster",icon:"💥",label:"Myths"},{id:"quiz",icon:"🧠",label:"Quiz"}];
+const BottomNav = ({active,nav}) => (
+  <div style={{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:430,zIndex:100,background:"rgba(255,255,255,.96)",backdropFilter:"blur(28px)",borderTop:"1px solid #DBDBDB",display:"flex"}}>
+    {NAV.map(({id,icon,label})=>{
+      const a=active===id;
+      return(
+        <button key={id} onClick={()=>nav(id)} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,padding:"11px 0 16px",background:"transparent",border:"none",cursor:"pointer",position:"relative",transition:"all .22s ease"}}>
+          {a&&<div style={{position:"absolute",top:0,left:"20%",right:"20%",height:2,background:"linear-gradient(135deg,#E8470A,#FF6B2B)",borderRadius:"0 0 4px 4px",animation:"fadeDown .2s ease"}}/>}
+          <span style={{fontSize:a?24:22,transition:"all .22s ease",transform:a?"translateY(-2px)":"none"}}>{icon}</span>
+          <span style={{fontSize:".65rem",fontWeight:a?700:500,color:a?"#E8470A":"#ADADAD",transition:"color .2s",letterSpacing:".2px"}}>{label}</span>
+        </button>
+      );
+    })}
+  </div>
+);
+
+// ── HOME ──
+const FEATURES=[
+  {id:"chat",e:"🤖",t:"AI Chat",d:"Hinglish mein poochho kuch bhi",c:"#E8470A",bg:"linear-gradient(135deg,#FFF3EE,#FFE5D8)",tag:"Live AI"},
+  {id:"simulator",e:"🎮",t:"Booth Simulator",d:"5-scene real voting game",c:"#1A7A38",bg:"linear-gradient(135deg,#EDFBF2,#D0F0DC)",tag:"Game"},
+  {id:"mythbuster",e:"💥",t:"Myth Buster",d:"Sach ya Jhooth? Swipe karo!",c:"#ED4956",bg:"linear-gradient(135deg,#FFF0F1,#FFD6D9)",tag:"8 Cards"},
+  {id:"pincode",e:"📍",t:"Constituency",d:"Pincode → Apni seat instantly",c:"#6B2BD6",bg:"linear-gradient(135deg,#F2EDFF,#E0D0FF)",tag:"AI"},
+  {id:"quiz",e:"🧠",t:"Election Quiz",d:"10 questions, earn a badge",c:"#0095F6",bg:"linear-gradient(135deg,#EBF7FF,#C8E8FF)",tag:"10 Qs"},
+  {id:"votercard",e:"🪪",t:"Rights Card",d:"Personalized certificate",c:"#D4A017",bg:"linear-gradient(135deg,#FFFBEB,#FFF0C0)",tag:"Free"},
+];
+
+const HomeScreen = ({nav}) => (
+  <div className="screen" style={{paddingBottom:120}}>
+    <div style={{background:"linear-gradient(145deg,#E8470A,#FF5722 40%,#1A7A38)",backgroundSize:"200% 200%",animation:"heroGrad 8s ease infinite",padding:"32px 20px 40px",borderRadius:"0 0 36px 36px",position:"relative",overflow:"hidden",zIndex:1,marginBottom:28}}>
+      <div style={{position:"absolute",top:-60,right:-60,width:200,height:200,borderRadius:"50%",background:"rgba(255,255,255,.06)"}}/>
+      <div style={{position:"absolute",top:0,right:0,bottom:0,left:0,backgroundImage:"url(\"data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M20 20v-8h-2v8h-8v2h8v8h2v-8h8v-2h-8z'/%3E%3C/g%3E%3C/svg%3E\")"}}/>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:24,position:"relative",zIndex:2}}>
+        <div style={{width:56,height:56,borderRadius:20,background:"rgba(255,255,255,.15)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:30,border:"1.5px solid rgba(255,255,255,.25)",flexShrink:0,animation:"bounce 3s ease infinite"}}>🗳️</div>
+        <div>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:3}}>
+            <h1 style={{fontFamily:"'DM Serif Display',serif",fontWeight:400,fontSize:"1.9rem",color:"white",letterSpacing:"-.5px",lineHeight:1}}>ElectionDost</h1>
+            <span style={{background:"rgba(255,255,255,.2)",borderRadius:6,padding:"2px 8px",fontSize:".65rem",fontWeight:700,color:"rgba(255,255,255,.9)",letterSpacing:"1px"}}>v2.3</span>
+          </div>
+          <p style={{color:"rgba(255,255,255,.82)",fontSize:".82rem",fontWeight:500}}>Pehli Baar Vote? Ghabrao Mat! 🇮🇳</p>
+        </div>
+      </div>
+      <div style={{display:"flex",gap:10,position:"relative",zIndex:2}}>
+        {[["🎯","6","Features"],["🤖","AI","Powered"],["🇮🇳","ECI","Verified"]].map(([e,v,l],i)=>(
+          <div key={i} style={{flex:1,background:"rgba(255,255,255,.12)",borderRadius:16,padding:"12px 8px",textAlign:"center",backdropFilter:"blur(12px)",border:"1px solid rgba(255,255,255,.2)"}}>
+            <div style={{fontSize:16,marginBottom:2}}>{e}</div>
+            <div style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.1rem",color:"white",lineHeight:1,animation:`numberIn .4s ease ${i*.1}s both`}}>{v}</div>
+            <div style={{fontSize:".6rem",fontWeight:600,color:"rgba(255,255,255,.7)",marginTop:2,letterSpacing:".4px",textTransform:"uppercase"}}>{l}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div style={{padding:"0 16px"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
+          <div style={{width:3,height:20,background:"linear-gradient(#E8470A,#1A7A38)",borderRadius:4}}/>
+          <span style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.15rem",color:"#0A0A0A"}}>Explore</span>
+        </div>
+        <span style={{fontSize:".75rem",fontWeight:600,color:"#E8470A",background:"rgba(232,71,10,.08)",padding:"4px 12px",borderRadius:999}}>6 tools ✦</span>
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+        {FEATURES.map((f,i)=>(
+          <button key={f.id} className="press" onClick={()=>nav(f.id)} style={{background:f.bg,border:`1px solid ${f.c}18`,borderRadius:20,padding:"18px 16px",textAlign:"left",cursor:"pointer",position:"relative",overflow:"hidden",animation:`fadeUp .4s ease ${i*.06}s both`,opacity:0,display:"flex",flexDirection:"column",minHeight:138}}>
+            <div style={{position:"absolute",top:-12,right:-12,width:64,height:64,borderRadius:"50%",background:`${f.c}10`}}/>
+            <div style={{width:44,height:44,borderRadius:14,background:`linear-gradient(135deg,${f.c},${f.c}CC)`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,marginBottom:10,boxShadow:`0 6px 16px ${f.c}30`,flexShrink:0}}>{f.e}</div>
+            <span style={{fontSize:".62rem",fontWeight:700,color:f.c,background:`${f.c}12`,padding:"2px 8px",borderRadius:999,letterSpacing:".3px",display:"inline-block",marginBottom:6}}>{f.tag}</span>
+            <p style={{fontFamily:"'DM Serif Display',serif",fontSize:".9rem",color:"#0A0A0A",marginBottom:3,lineHeight:1.2}}>{f.t}</p>
+            <p style={{fontSize:".7rem",color:"#737373",fontWeight:500,lineHeight:1.4}}>{f.d}</p>
+          </button>
+        ))}
+      </div>
+
+      <div className="press" style={{marginTop:14,background:"linear-gradient(145deg,#0A0A0A,#1A1A1A)",borderRadius:22,padding:"18px 20px",display:"flex",alignItems:"center",gap:14,border:"1px solid rgba(255,255,255,.06)",animation:"fadeUp .4s ease .5s both",opacity:0,boxShadow:"var(--s3)"}}>
+        <div style={{width:50,height:50,borderRadius:18,background:"rgba(232,71,10,.15)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24,border:"1px solid rgba(232,71,10,.2)",flexShrink:0}}>📞</div>
+        <div style={{flex:1}}>
+          <p style={{fontSize:".7rem",fontWeight:700,color:"rgba(255,255,255,.4)",textTransform:"uppercase",letterSpacing:"1px",marginBottom:2}}>ECI National Helpline</p>
+          <p style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.7rem",color:"#FF9A3C",lineHeight:1}}>1950</p>
+          <p style={{fontSize:".7rem",color:"rgba(255,255,255,.4)",marginTop:2,fontWeight:500}}>24/7 active · Toll Free</p>
+        </div>
+        <div style={{textAlign:"center"}}>
+          <div style={{background:"rgba(34,197,94,.12)",border:"1px solid rgba(34,197,94,.25)",borderRadius:10,padding:"5px 10px",marginBottom:3}}><span style={{color:"#4ade80",fontWeight:700,fontSize:".7rem"}}>● Live</span></div>
+          <p style={{fontSize:".6rem",color:"rgba(255,255,255,.25)",fontWeight:700,textTransform:"uppercase",letterSpacing:".5px"}}>OFFICIAL</p>
+        </div>
+      </div>
+
+      <div className="card" style={{marginTop:14,padding:18,animation:"fadeUp .4s ease .6s both",opacity:0}}>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:14}}>
+          <span style={{width:32,height:32,borderRadius:10,background:"linear-gradient(135deg,#FFF3EE,#FFE5D8)",display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:16}}>⚡</span>
+          <span style={{fontFamily:"'DM Serif Display',serif",fontSize:"1rem",color:"#0A0A0A"}}>Quick Facts</span>
+        </div>
+        {[["🗳️","Minimum voting age","18+ years"],["📋","Valid ID options","12 accepted"],["🏛️","Lok Sabha seats","543 total"],["🗺️","States & UTs","36 total"]].map(([e,l,v],i)=>(
+          <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 0",borderBottom:i<3?"1px solid #F0F0F0":"none"}}>
+            <span style={{width:34,height:34,borderRadius:10,background:i%2===0?"rgba(232,71,10,.07)":"rgba(26,122,56,.07)",display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:17,flexShrink:0}}>{e}</span>
+            <span style={{fontSize:"var(--t-sm)",color:"#3A3A3A",fontWeight:500,flex:1}}>{l}</span>
+            <span style={{fontSize:"var(--t-sm)",fontWeight:700,color:"#E8470A",background:"rgba(232,71,10,.07)",padding:"3px 10px",borderRadius:999}}>{v}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+// ── CHAT ──
+const CHIPS=["Voter ID kaise banwayein?","EVM safe hai?","NOTA kya hai?","First time voter tips?","Documents kaun se valid hain?"];
+const ChatScreen = () => {
+  const [msgs,setMsgs]=useState([{id:1,role:"ai",text:"Namaste! 🙏 Main hoon **ElectionDost** — aapka personal election guide.\n\nKoi bhi sawaal poochho — voter registration, EVM, rights, ya kuch bhi. Hinglish mein samjhaunga! 🇮🇳",time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}]);
+  const [input,setInput]=useState("");
+  const [loading,setLoading]=useState(false);
+  const ref=useRef(null);
+  useEffect(()=>{ref.current?.scrollIntoView({behavior:"smooth"})},[msgs,loading]);
+
+  const send=async(t)=>{
+    const txt=t||input.trim();if(!txt||loading)return;
+    setInput("");
+    setMsgs(p=>[...p,{id:Date.now(),role:"user",text:txt,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}]);
+    setLoading(true);
+    try{
+      const hist=msgs.map(m=>({role:m.role==="ai"?"assistant":"user",content:m.text}));
+      const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:"Tu hai ElectionDost v2.3 — India ka #1 election education AI. Hinglish mein baat kar (casual, friendly). ECI expert hai. Short clear jawab do. Max 3 para. Emojis use kar.",messages:[...hist,{role:"user",content:txt}]})});
+      const d=await r.json();
+      setMsgs(p=>[...p,{id:Date.now()+1,role:"ai",text:d.content?.[0]?.text||"Kuch gadbad! Dobara try karo 😅",time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}]);
+    }catch{setMsgs(p=>[...p,{id:Date.now()+1,role:"ai",text:"Network issue! Retry karo 🔄",time:""}]);}
+    setLoading(false);
+  };
+  const fmt=t=>t.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br/>");
+
+  return(
+    <div className="screen" style={{display:"flex",flexDirection:"column",height:"calc(100vh - 130px)"}}>
+      <div style={{flex:1,overflowY:"auto",padding:16,display:"flex",flexDirection:"column",gap:14}}>
+        {msgs.length===1&&(
+          <div style={{animation:"fadeUp .4s ease .2s both",opacity:0}}>
+            <p style={{textAlign:"center",fontSize:"var(--t-xs)",fontWeight:600,color:"#ADADAD",letterSpacing:"1.5px",textTransform:"uppercase",marginBottom:10}}>Quick Questions</p>
+            <div style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"center"}}>
+              {CHIPS.map((c,i)=><button key={i} className="press" onClick={()=>send(c)} style={{background:"white",border:"1px solid #DBDBDB",borderRadius:999,padding:"7px 14px",fontSize:"var(--t-xs)",fontWeight:600,color:"#3A3A3A",cursor:"pointer",boxShadow:"var(--s1)"}}>{c}</button>)}
+            </div>
+          </div>
+        )}
+        {msgs.map((m,i)=>(
+          <div key={m.id} style={{display:"flex",justifyContent:m.role==="user"?"flex-end":"flex-start",animation:`${m.role==="user"?"slideR":"slideL"} .28s ease both`}}>
+            {m.role==="ai"&&<div style={{width:34,height:34,borderRadius:12,background:"linear-gradient(135deg,#E8470A,#FF6B2B,#FF9A3C)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,marginRight:10,alignSelf:"flex-end",marginBottom:4,flexShrink:0,boxShadow:"0 3px 12px rgba(232,71,10,.28)"}}>🗳️</div>}
+            <div style={{maxWidth:"78%"}}>
+              <div style={{background:m.role==="user"?"linear-gradient(135deg,#E8470A,#FF6B2B,#FF9A3C)":"white",color:m.role==="user"?"white":"#0A0A0A",borderRadius:m.role==="user"?"20px 20px 4px 20px":"20px 20px 20px 4px",padding:"12px 16px",fontSize:"var(--t-md)",lineHeight:1.65,fontWeight:400,boxShadow:m.role==="user"?"0 4px 16px rgba(232,71,10,.28)":"var(--s2)",border:m.role==="ai"?"1px solid #F0F0F0":"none"}} dangerouslySetInnerHTML={{__html:fmt(m.text)}}/>
+              <div style={{fontSize:".65rem",color:"#ADADAD",marginTop:4,textAlign:m.role==="user"?"right":"left",fontWeight:500}}>{m.time}{m.role==="ai"?" · ElectionDost":""}</div>
+            </div>
+            {m.role==="user"&&<div style={{width:34,height:34,borderRadius:12,background:"linear-gradient(135deg,#6B2BD6,#9B59B6)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,marginLeft:10,alignSelf:"flex-end",marginBottom:4,flexShrink:0}}>😊</div>}
+          </div>
+        ))}
+        {loading&&<div style={{display:"flex",alignItems:"center",gap:10,animation:"fadeIn .2s ease"}}><div style={{width:34,height:34,borderRadius:12,background:"linear-gradient(135deg,#E8470A,#FF6B2B)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>🗳️</div><div style={{background:"white",borderRadius:"20px 20px 20px 4px",padding:"14px 18px",boxShadow:"var(--s2)",border:"1px solid #F0F0F0",display:"flex",gap:5,alignItems:"center"}}>{[0,.15,.3].map((d,i)=><div key={i} style={{width:9,height:9,borderRadius:"50%",background:"#FF6B2B",animation:`dotPulse 1.2s ease ${d}s infinite`}}/>)}</div></div>}
+        <div ref={ref}/>
+      </div>
+      <div style={{padding:"12px 14px 20px",background:"rgba(255,255,255,.95)",backdropFilter:"blur(24px)",borderTop:"1px solid #F0F0F0",display:"flex",gap:10,alignItems:"flex-end"}}>
+        <textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Kuch bhi poochho..." rows={1} className="input" style={{resize:"none",borderRadius:20,lineHeight:1.4}}/>
+        <button onClick={()=>send()} disabled={!input.trim()||loading} className="btn press" style={{width:48,height:48,borderRadius:"50%",padding:0,fontSize:20,flexShrink:0,background:input.trim()&&!loading?"linear-gradient(135deg,#E8470A,#FF6B2B)":"#DBDBDB",border:"none",color:"white",boxShadow:input.trim()&&!loading?"0 4px 16px rgba(232,71,10,.35)":"none"}}>↑</button>
+      </div>
+    </div>
+  );
+};
+
+// ── SIMULATOR ──
+const SIM=[
+  {e:"🌅",t:"Subah ho gayi!",bg:"linear-gradient(135deg,#FFF5E8,#FFE0C4)",ac:"#E8470A",d:"Aaj Lok Sabha election hai! Ghar se niklne se pehle...",q:"Kaun sa document lekar chaloge?",opts:[{t:"🪪 Voter ID Card",c:true,f:"Perfect! Voter ID sabse preferred document hai."},{t:"📱 Sirf phone",c:false,f:"Nahi! Physical identity proof zaroori hai."},{t:"🆔 Aadhaar Card",c:true,f:"Valid! Aadhaar ECI ke 12 accepted docs mein se ek hai."},{t:"🏫 College ID",c:false,f:"College ID accepted nahi. 12 approved docs mein se koi lo."}]},
+  {e:"🏫",t:"Polling Booth pe pahunche!",bg:"linear-gradient(135deg,#EDFBF2,#C8EEC8)",ac:"#1A7A38",d:"Lambi queue. Officer — 'Naam list mein nahi hai.'",q:"Ab kya karoge?",opts:[{t:"😔 Wapas ghar",c:false,f:"Nahi! Form 12D bharo — ye aapka legal right hai!"},{t:"📋 Form 12D maango",c:true,f:"Sahi! Presiding Officer verify karke vote dega. 💪"},{t:"😤 Force karo",c:false,f:"Galat! Form 12D aur helpline 1950 use karo."},{t:"📞 1950 pe call",c:true,f:"Smart! 1950 helpline 24/7 active hai. 🔥"}]},
+  {e:"💰",t:"Koi paise de raha hai!",bg:"linear-gradient(135deg,#FFF0F1,#FFCACA)",ac:"#ED4956",d:"Queue mein banda 500 rupaye deta hai.",q:"Kya karoge?",opts:[{t:"💸 Paise lo",c:false,f:"Risky! IPC 171B ke under illegal."},{t:"🚫 Refuse karo",c:true,f:"Sahi! Bribery = RPA 1951 ke under illegal. 💯"},{t:"🚨 Flying Squad 1950",c:true,f:"Hero! Flying Squads 24/7 active. 🦸"},{t:"🤫 Paise le, vote apna",c:false,f:"Paise lena bhi problematic hai legally."}]},
+  {e:"🗳️",t:"EVM ke saamne!",bg:"linear-gradient(135deg,#F0EEFF,#D8D0FF)",ac:"#6B2BD6",d:"Aapki baari! Voting compartment mein EVM ke saamne.",q:"Vote kaise doge correctly?",opts:[{t:"🔢 Pehla button",c:false,f:"Nahi! Candidate symbol dhundho pehle."},{t:"✅ Candidate symbol dhundh ke button",c:true,f:"Sahi! Beep + VVPAT slip = confirmation! 🎉"},{t:"✏️ Pen se mark",c:false,f:"EVM electronic! Sirf button dabana hota hai."},{t:"🚫 NOTA — koi pasand nahi",c:true,f:"100% valid! NOTA = None of The Above. SC 2013."}]},
+  {e:"✋",t:"Vote de diya! 🎉",bg:"linear-gradient(135deg,#E0FFE8,#B8F0C8)",ac:"#1A7A38",d:"Vote de diya! Left index finger pe indelible ink!",q:"Is ink ke baare mein sahi kya hai?",opts:[{t:"🧼 2-3 din mein jaati hai",c:false,f:"Nahi! Weeks tak nahi jaati!"},{t:"💜 Weeks tak nahi jaati",c:true,f:"Sahi! Mysore Paints ki silver nitrate ink. 🔬"},{t:"🎨 Sirf decoration",c:false,f:"Nahi! Serious anti-fraud measure."},{t:"🙌 Dono haath pe",c:false,f:"Sirf left hand ki index finger pe!"}]},
+];
+
+const SimScreen = () => {
+  const [step,setSt]=useState(0);const [sel,setSel]=useState(null);const [show,setShow]=useState(false);const [score,setScore]=useState(0);const [done,setDone]=useState(false);const [ans,setAns]=useState([]);
+  const s=SIM[step];
+  const pick=(o,i)=>{if(show)return;setSel(i);setShow(true);if(o.c)setScore(x=>x+1);setAns(p=>[...p,{t:s.t,c:o.c}]);};
+  const next=()=>{if(step<SIM.length-1){setSt(x=>x+1);setSel(null);setShow(false);}else setDone(true);};
+  const reset=()=>{setSt(0);setSel(null);setShow(false);setScore(0);setDone(false);setAns([]);};
+  if(done){
+    const p=Math.round((score/SIM.length)*100);
+    const g=p>=80?["🏆","Election Hero!","#1A7A38","linear-gradient(135deg,#EDFBF2,#C8EEC8)"]:p>=60?["👍","Samajhdar Voter!","#E8470A","linear-gradient(135deg,#FFF3EE,#FFE0C4)"]:["📚","Aur seekhna hai!","#ED4956","linear-gradient(135deg,#FFF0F1,#FFD6D9)"];
+    return(<div className="screen" style={{padding:"24px 16px 110px",textAlign:"center"}}>
+      <div style={{fontSize:80,marginBottom:12,animation:"bounce 2s ease infinite"}}>{g[0]}</div>
+      <h2 style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.7rem",color:g[2],marginBottom:6,fontWeight:400}}>{g[1]}</h2>
+      <p style={{color:"#737373",fontWeight:500,marginBottom:24}}>{score}/{SIM.length} scenes handled correctly</p>
+      <div style={{background:g[3],borderRadius:24,padding:24,marginBottom:24,border:`1px solid ${g[2]}18`}}>
+        <div style={{fontFamily:"'DM Serif Display',serif",fontSize:"3.5rem",color:g[2]}}>{p}%</div>
+        <div style={{height:8,background:"rgba(0,0,0,.06)",borderRadius:999,marginTop:12,overflow:"hidden"}}><div style={{height:"100%",width:`${p}%`,background:`linear-gradient(90deg,${g[2]},${g[2]}99)`,borderRadius:999,transition:"width 1s ease"}}/></div>
+      </div>
+      {ans.map((a,i)=><div key={i} className="card" style={{display:"flex",alignItems:"center",gap:12,padding:"13px 16px",marginBottom:8,background:a.c?"rgba(26,122,56,.04)":"rgba(237,73,86,.04)",border:`1px solid ${a.c?"rgba(26,122,56,.15)":"rgba(237,73,86,.15)"}`}}><span style={{fontSize:20}}>{a.c?"✅":"❌"}</span><span style={{fontWeight:600,fontSize:"var(--t-sm)",flex:1,textAlign:"left",color:"#3A3A3A"}}>{a.t}</span><span style={{fontSize:"var(--t-sm)",fontWeight:700,color:a.c?"#1A7A38":"#ED4956"}}>{a.c?"+1":"0"}</span></div>)}
+      <button onClick={reset} className="btn btn-primary press" style={{marginTop:16,width:"100%",padding:16,borderRadius:16,fontSize:"var(--t-md)"}}>↺ Dobara Khelo</button>
+    </div>);
+  }
+  return(<div className="screen" style={{padding:"16px 16px 110px"}}>
+    <div style={{display:"flex",gap:4,marginBottom:20}}>{SIM.map((_,i)=><div key={i} style={{flex:1,height:3,borderRadius:999,background:i<step?"#E8470A":"#F0F0F0",overflow:"hidden",position:"relative"}}>{i===step&&<div style={{position:"absolute",inset:0,background:"#E8470A"}}/>}</div>)}</div>
+    <div style={{display:"flex",justifyContent:"space-between",marginBottom:16}}>
+      <span style={{fontSize:"var(--t-xs)",fontWeight:700,color:"#ADADAD",textTransform:"uppercase",letterSpacing:"1px"}}>Scene {step+1} · {SIM.length}</span>
+      <span style={{fontWeight:700,fontSize:"var(--t-sm)",color:"#E8470A",background:"rgba(232,71,10,.08)",padding:"4px 12px",borderRadius:999}}>Score: {score}</span>
+    </div>
+    <div className="scaleIn" style={{background:s.bg,borderRadius:24,padding:22,marginBottom:16,boxShadow:"var(--s3)",border:"1px solid rgba(255,255,255,.6)"}}>
+      <div style={{fontSize:50,textAlign:"center",marginBottom:10,animation:"bounce 3s ease infinite"}}>{s.e}</div>
+      <h3 style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.25rem",textAlign:"center",color:"#0A0A0A",marginBottom:10,fontWeight:400}}>{s.t}</h3>
+      <p style={{color:"#737373",fontSize:"var(--t-sm)",lineHeight:1.65,textAlign:"center"}}>{s.d}</p>
+    </div>
+    <div className="card" style={{padding:"14px 16px",marginBottom:14}}><p style={{fontWeight:600,fontSize:"var(--t-md)",color:"#0A0A0A"}}>❓ {s.q}</p></div>
+    <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      {s.opts.map((o,i)=>{const isSel=sel===i,rev=show;return(
+        <button key={i} onClick={()=>pick(o,i)} className="press" style={{background:!rev?"white":o.c?"rgba(26,122,56,.06)":isSel?"rgba(237,73,86,.06)":"white",border:`1.5px solid ${!rev?"#F0F0F0":o.c?"#1A7A38":isSel?"#ED4956":"#F0F0F0"}`,borderRadius:16,padding:"14px 16px",cursor:rev?"default":"pointer",display:"flex",alignItems:"center",gap:12,transition:"all .25s ease",boxShadow:isSel?"var(--s2)":"var(--s1)",textAlign:"left",animation:`fadeUp .3s ease ${i*.05}s both`,opacity:0}}>
+          <div style={{width:36,height:36,borderRadius:12,background:!rev?"#FAFAFA":o.c?"rgba(26,122,56,.1)":isSel?"rgba(237,73,86,.1)":"#FAFAFA",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>{o.t.split(" ")[0]}</div>
+          <span style={{fontWeight:500,fontSize:"var(--t-sm)",color:"#0A0A0A",flex:1,lineHeight:1.35}}>{o.t.split(" ").slice(1).join(" ")}</span>
+          {rev&&<span style={{fontSize:18}}>{o.c?"✅":isSel?"❌":""}</span>}
+        </button>
+      );})}
+    </div>
+    {show&&<><div style={{marginTop:12,padding:"13px 16px",borderRadius:14,background:SIM[step].opts[sel]?.c?"rgba(26,122,56,.05)":"rgba(237,73,86,.05)",border:`1px solid ${SIM[step].opts[sel]?.c?"rgba(26,122,56,.18)":"rgba(237,73,86,.18)"}`,animation:"fadeUp .3s ease"}}><p style={{fontSize:"var(--t-sm)",color:"#3A3A3A",lineHeight:1.6,fontWeight:500}}>{SIM[step].opts[sel]?.f}</p></div>
+    <button onClick={next} className="btn btn-primary press" style={{marginTop:14,width:"100%",padding:16,borderRadius:16,fontSize:"var(--t-md)"}}>{step<SIM.length-1?"Next Scene →":"See Results 🏆"}</button></>}
+  </div>);
+};
+
+// ── MYTH BUSTER ──
+const MYTHS=[
+  {myth:"EVM hack ho sakti hai internet se",fact:"EVM standalone machines hain — kisi network se connected nahi. Physically isolated.",isMyth:true,src:"ECI Report 2023",e:"🖥️"},
+  {myth:"Voter ID nahi hai toh vote nahi de sakte",fact:"12 alternative documents accepted — Aadhaar, Passport, DL, PAN aur 8 aur!",isMyth:true,src:"ECI Notification 2019",e:"🪪"},
+  {myth:"Election Commission government ke under hai",fact:"ECI completely independent constitutional body hai — Article 324.",isMyth:true,src:"Constitution Art. 324",e:"⚖️"},
+  {myth:"NOTA choose karna wasted vote hai",fact:"NOTA aapka fundamental right hai — SC 2013. Perfectly valid!",isMyth:true,src:"SC Order 2013",e:"✅"},
+  {myth:"Ek se zyada jagah vote de sakte hain",fact:"Indelible ink + voter list + biometric — double voting impossible.",isMyth:true,src:"RPA 1951",e:"✋"},
+  {myth:"18 saal ke exact din se vote kar sakte hain",fact:"Cutoff date (1st Jan) se pehle 18 hona zaroori hai registration ke liye.",isMyth:true,src:"ECI Registration Rules",e:"📅"},
+  {myth:"Model Code of Conduct ek law hai",fact:"MCC voluntary guidelines hain. But violation pe ECI strict action leta hai.",isMyth:true,src:"ECI Guidelines",e:"📋"},
+  {myth:"Postal ballot sirf military ke liye",fact:"85+ seniors, disabled, essential workers — sab ke liye available!",isMyth:true,src:"ECI Postal Rules",e:"📮"},
+];
+const MythBusterScreen = () => {
+  const [cur,setCur]=useState(0);const [ans,setAns]=useState(null);const [score,setScore]=useState(0);const [done,setDone]=useState(false);const [flipped,setFlipped]=useState(false);
+  const m=MYTHS[cur];
+  const pick=(u)=>{if(ans!==null)return;const c=u===m.isMyth;setAns(c);if(c)setScore(s=>s+1);setFlipped(true);};
+  const next=()=>{if(cur<MYTHS.length-1){setCur(c=>c+1);setAns(null);setFlipped(false);}else setDone(true);};
+  const reset=()=>{setCur(0);setAns(null);setScore(0);setDone(false);setFlipped(false);};
+  if(done){const p=Math.round((score/MYTHS.length)*100);return(<div className="screen" style={{padding:"24px 16px 110px",textAlign:"center"}}><div style={{fontSize:80,marginBottom:12}}>{p>=75?"🧠":"📚"}</div><h2 style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.7rem",color:p>=75?"#1A7A38":"#E8470A",marginBottom:6,fontWeight:400}}>{p>=75?"Myth Buster Expert!":"Aur padho bhai!"}</h2><p style={{color:"#737373",fontWeight:500,marginBottom:24}}>{score}/{MYTHS.length} correctly identified · {p}%</p><div style={{height:8,background:"#F0F0F0",borderRadius:999,overflow:"hidden",marginBottom:32}}><div style={{height:"100%",width:`${p}%`,background:"linear-gradient(90deg,#ED4956,#E8470A,#1A7A38)",transition:"width 1.2s ease",borderRadius:999}}/></div><button onClick={reset} style={{width:"100%",padding:16,background:"linear-gradient(135deg,#ED4956,#FF6B6B)",border:"none",borderRadius:16,color:"white",fontSize:"var(--t-md)",fontWeight:600,cursor:"pointer",boxShadow:"0 6px 20px rgba(237,73,86,.35)"}}>↺ Dobara Khelo</button></div>);}
+  return(<div className="screen" style={{padding:"16px 16px 110px"}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+      <span style={{fontSize:"var(--t-xs)",fontWeight:700,color:"#ADADAD",textTransform:"uppercase",letterSpacing:"1px"}}>Card {cur+1} · {MYTHS.length}</span>
+      <span style={{fontWeight:700,fontSize:"var(--t-sm)",color:"#ED4956",background:"rgba(237,73,86,.08)",padding:"4px 12px",borderRadius:999}}>Score: {score}</span>
+    </div>
+    <div style={{height:3,background:"#F0F0F0",borderRadius:999,overflow:"hidden",marginBottom:22}}><div style={{height:"100%",width:`${(cur/MYTHS.length)*100}%`,background:"linear-gradient(90deg,#ED4956,#E8470A)",borderRadius:999,transition:"width .5s"}}/></div>
+    <div className="scaleIn" style={{background:flipped?(ans?"linear-gradient(135deg,#EDFBF2,#C8EEC8)":"linear-gradient(135deg,#FFF0F1,#FFD0D0)"):"linear-gradient(135deg,#FFF3EE,#FFE5D8)",borderRadius:28,padding:28,boxShadow:"var(--s3)",marginBottom:22,minHeight:240,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",transition:"background .45s ease",border:`1.5px solid ${flipped?(ans?"rgba(26,122,56,.2)":"rgba(237,73,86,.2)"):"rgba(232,71,10,.1)"}`}}>
+      <div style={{width:68,height:68,borderRadius:24,background:flipped?(ans?"linear-gradient(135deg,#1A7A38,#22A84C)":"linear-gradient(135deg,#ED4956,#FF6B6B)"):"linear-gradient(135deg,#E8470A,#FF6B2B)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:34,marginBottom:16,boxShadow:`0 8px 24px ${flipped?(ans?"rgba(26,122,56,.28)":"rgba(237,73,86,.28)"):"rgba(232,71,10,.28)"}`}}>{m.e}</div>
+      <p style={{fontWeight:600,fontSize:"var(--t-lg)",color:"#0A0A0A",lineHeight:1.45,marginBottom:flipped?16:0}}>{m.myth}</p>
+      {flipped&&<div style={{animation:"fadeUp .35s ease"}}><div style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.6rem",marginBottom:10}}>{ans?"✅ Sahi!":"❌ Galat!"}</div><p style={{fontSize:"var(--t-sm)",color:"#3A3A3A",lineHeight:1.65,fontWeight:500,marginBottom:12}}>{m.fact}</p><span style={{fontSize:"var(--t-xs)",color:"#ADADAD",background:"rgba(0,0,0,.05)",padding:"4px 12px",borderRadius:999,fontWeight:600}}>📚 {m.src}</span></div>}
+    </div>
+    {!flipped?(<><p style={{textAlign:"center",fontSize:"var(--t-sm)",fontWeight:500,color:"#737373",marginBottom:16}}>Ye statement <strong style={{color:"#0A0A0A"}}>Myth hai ya Fact?</strong></p><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+      {[["💥","MYTH!","Jhooth","#ED4956","linear-gradient(135deg,#FFF0F1,#FFD0D0)",true],["✅","FACT!","Sach","#1A7A38","linear-gradient(135deg,#EDFBF2,#C8EEC8)",false]].map(([e,l,sl,c,bg,v])=>(
+        <button key={l} onClick={()=>pick(v)} className="press" style={{padding:"20px 14px",borderRadius:20,border:`2px solid ${c}`,background:bg,cursor:"pointer",textAlign:"center",boxShadow:`0 4px 16px ${c}18`}}>
+          <div style={{fontSize:28,marginBottom:4}}>{e}</div><div style={{fontSize:"1rem",fontWeight:700,color:c}}>{l}</div><div style={{fontSize:"var(--t-xs)",color:c,opacity:.7,fontWeight:600}}>{sl}</div>
+        </button>
+      ))}
+    </div></>):(<button onClick={next} style={{width:"100%",padding:16,background:"linear-gradient(135deg,#ED4956,#FF6B6B)",border:"none",borderRadius:16,color:"white",fontSize:"var(--t-md)",fontWeight:600,cursor:"pointer",boxShadow:"0 6px 20px rgba(237,73,86,.35)"}}>{cur<MYTHS.length-1?"Next Card →":"See Results 🏆"}</button>)}
+  </div>);
+};
+
+// ── PINCODE ──
+const PincodeScreen = () => {
+  const [pin,setPin]=useState("");const [name,setName]=useState("");const [result,setResult]=useState(null);const [loading,setLoading]=useState(false);
+  const lookup=async()=>{if(pin.length!==6||loading)return;setLoading(true);setResult(null);try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:`India pincode ${pin} ke liye election info. ONLY valid JSON no markdown:\n{"district":"","state":"","lok_sabha":"","vidhan_sabha":"","fun_fact":"Hinglish 1-2 line fact","voter_helpline":"1950","election_tips":["tip1","tip2"]}`}]})});const d=await r.json();setResult(JSON.parse(d.content?.[0]?.text?.replace(/```json|```/g,"").trim()||"{}"));}catch{setResult({error:true});}setLoading(false);};
+  return(<div className="screen" style={{padding:"20px 16px 110px"}}>
+    <div style={{background:"linear-gradient(135deg,#F2EDFF,#E4D6FF)",borderRadius:24,padding:24,marginBottom:20,border:"1px solid rgba(107,43,214,.12)",boxShadow:"var(--s2)"}}>
+      <div style={{textAlign:"center",marginBottom:20}}><div style={{width:72,height:72,borderRadius:24,background:"linear-gradient(135deg,#6B2BD6,#9B59B6)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:36,margin:"0 auto 14px",boxShadow:"0 8px 28px rgba(107,43,214,.32)"}} className="scaleIn">📍</div><h3 style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.3rem",color:"#0A0A0A",marginBottom:6,fontWeight:400}}>Apni Constituency Jaano</h3><p style={{color:"#737373",fontSize:"var(--t-sm)",fontWeight:500}}>6-digit pincode → instant AI lookup</p></div>
+      <input value={name} onChange={e=>setName(e.target.value)} placeholder="Aapka naam (optional)" className="input" style={{marginBottom:12}}/>
+      <div style={{display:"flex",gap:10}}><input value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="Pincode" maxLength={6} type="tel" className="input" style={{flex:1,fontSize:"1.25rem",fontWeight:700,letterSpacing:".5rem"}}/><button onClick={lookup} disabled={pin.length!==6||loading} className="btn press" style={{padding:"0 20px",background:pin.length===6?"linear-gradient(135deg,#6B2BD6,#9B59B6)":"#DBDBDB",color:"white",borderRadius:12,border:"none",fontWeight:600,height:50,flexShrink:0,boxShadow:pin.length===6?"0 4px 16px rgba(107,43,214,.36)":"none"}}>{loading?"⌛":"Search"}</button></div>
+    </div>
+    {loading&&<div style={{textAlign:"center",padding:40}}><div style={{fontSize:48,display:"inline-block",marginBottom:12,animation:"spin 1s linear infinite"}}>🔍</div><p style={{fontFamily:"'DM Serif Display',serif",color:"#6B2BD6",fontSize:"1.1rem"}}>Searching...</p></div>}
+    {result&&!result.error&&(<div style={{animation:"fadeUp .4s ease"}}>
+      {name&&<div style={{background:"linear-gradient(135deg,#E8470A,#FF6B2B)",borderRadius:16,padding:"12px 18px",marginBottom:14,textAlign:"center",boxShadow:"0 4px 16px rgba(232,71,10,.28)"}}><p style={{fontWeight:600,fontSize:"var(--t-md)",color:"white"}}>Namaste {name}! 🙏 Mil gayi constituency!</p></div>}
+      <div className="card" style={{padding:22,marginBottom:14}}>
+        <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:18,paddingBottom:16,borderBottom:"1px solid #F0F0F0"}}><div style={{width:44,height:44,borderRadius:14,background:"rgba(107,43,214,.08)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>📍</div><div><p style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.1rem",color:"#0A0A0A",fontWeight:400}}>{result.district}</p><p style={{color:"#737373",fontSize:"var(--t-sm)",fontWeight:500}}>{result.state}</p></div></div>
+        {[["🏛️","Lok Sabha",result.lok_sabha,"#E8470A"],["🏠","Vidhan Sabha",result.vidhan_sabha,"#1A7A38"],["📞","Helpline",result.voter_helpline||"1950","#6B2BD6"]].map(([e,l,v,c])=>(
+          <div key={l} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 0",borderBottom:"1px solid #F0F0F0"}}><div style={{width:40,height:40,borderRadius:12,background:`${c}0F`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>{e}</div><div style={{flex:1}}><p style={{fontSize:"var(--t-xs)",color:"#ADADAD",fontWeight:700,textTransform:"uppercase",letterSpacing:".5px",marginBottom:2}}>{l}</p><p style={{fontWeight:700,fontSize:"var(--t-md)",color:c}}>{v}</p></div></div>
+        ))}
+      </div>
+      {result.fun_fact&&<div style={{background:"rgba(232,71,10,.05)",borderRadius:16,padding:16,marginBottom:14,border:"1px solid rgba(232,71,10,.12)"}}><p style={{fontWeight:700,color:"#E8470A",fontSize:"var(--t-xs)",textTransform:"uppercase",letterSpacing:"1px",marginBottom:6}}>💡 Interesting Fact</p><p style={{fontSize:"var(--t-sm)",color:"#3A3A3A",lineHeight:1.65}}>{result.fun_fact}</p></div>}
+      {result.election_tips?.length>0&&<div className="card" style={{padding:18}}><p style={{fontWeight:700,fontSize:"var(--t-xs)",color:"#ADADAD",textTransform:"uppercase",letterSpacing:"1px",marginBottom:12}}>⚡ Tips</p>{result.election_tips.map((t,i)=><div key={i} style={{display:"flex",gap:10,marginBottom:10,alignItems:"flex-start"}}><div style={{width:20,height:20,borderRadius:6,background:"#1A7A38",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:"white",fontWeight:800,flexShrink:0,marginTop:2}}>✓</div><p style={{fontSize:"var(--t-sm)",color:"#737373",lineHeight:1.55}}>{t}</p></div>)}</div>}
+    </div>)}
+    {result?.error&&<div style={{background:"rgba(237,73,86,.05)",borderRadius:16,padding:24,textAlign:"center",border:"1px solid rgba(237,73,86,.15)"}}><div style={{fontSize:40,marginBottom:10}}>😅</div><p style={{fontFamily:"'DM Serif Display',serif",color:"#ED4956",fontSize:"1.1rem"}}>Kuch gadbad!</p><p style={{color:"#ADADAD",fontSize:"var(--t-sm)",marginTop:6}}>Valid 6-digit pincode daalo.</p></div>}
+  </div>);
+};
+
+// ── QUIZ ──
+const QS=[
+  {q:"India mein minimum voting age?",opts:["16","18","21","25"],a:1,e:"18 saal — 61st Amendment 1989."},
+  {q:"ECI ka full form?",opts:["Election Control India","Election Commission of India","Electoral Council India","Election Committee India"],a:1,e:"ECI = Election Commission of India — Art. 324."},
+  {q:"Lok Sabha total elected seats?",opts:["442","543","552","600"],a:1,e:"543 directly elected seats."},
+  {q:"NOTA ka full form?",opts:["None of These Above","Not on The Agenda","None of the Above","No other than Abstain"],a:2,e:"NOTA = None of the Above — SC 2013."},
+  {q:"MCC kab laagu hota hai?",opts:["Election announce pe","1 hafte pehle","Result ke baad","Nomination se"],a:0,e:"MCC election announce hone ke saath immediately."},
+  {q:"Indelible ink kahan lagti hai?",opts:["Right index","Left index","Right thumb","Left thumb"],a:1,e:"Left hand ki index finger."},
+  {q:"VVPAT ka kaam?",opts:["Count votes","Verify voter","Paper trail","Announce result"],a:2,e:"VVPAT paper slip dikhata hai confirmation ke liye."},
+  {q:"Postal ballot kiske liye?",opts:["Sirf military","Military+seniors+disabled","Sab voters","Sirf govt"],a:1,e:"Military, 85+ seniors, disabled, essential workers!"},
+  {q:"ECI independence ka legal base?",opts:["Parliament Act","Article 324","SC Order","President decree"],a:1,e:"Article 324 ECI ko fully independent status deta hai."},
+  {q:"Voter ID nahi toh?",opts:["Bilkul nahi","12 alt docs","Sirf Aadhaar","Court order"],a:1,e:"12 alternative documents accepted — Aadhaar, DL, Passport etc."},
+];
+const QuizScreen = () => {
+  const [step,setSt]=useState(0);const [sel,setSel]=useState(null);const [score,setScore]=useState(0);const [done,setDone]=useState(false);const [ans,setAns]=useState([]);const q=QS[step];
+  const pick=(i)=>{if(sel!==null)return;setSel(i);if(i===q.a)setScore(s=>s+1);setAns(p=>[...p,{c:i===q.a}]);};
+  const next=()=>{if(step<QS.length-1){setSt(s=>s+1);setSel(null);}else setDone(true);};
+  const reset=()=>{setSt(0);setSel(null);setScore(0);setDone(false);setAns([]);};
+  if(done){const p=Math.round((score/QS.length)*100);const b=p>=90?["🏆","Election Topper!","#D4A017","linear-gradient(135deg,#FFFBEB,#FFF0C0)"]:p>=70?["🧠","Knowledgeable!","#1A7A38","linear-gradient(135deg,#EDFBF2,#C8EEC8)"]:p>=50?["📚","Learning Mode!","#E8470A","linear-gradient(135deg,#FFF3EE,#FFE0C4)"]:["💪","Try Again!","#6B2BD6","linear-gradient(135deg,#F2EDFF,#E4D6FF)"];
+  return(<div className="screen" style={{padding:"24px 16px 110px",textAlign:"center"}}><div style={{fontSize:76,marginBottom:12}}>{b[0]}</div><div style={{background:b[3],borderRadius:20,padding:"14px 24px",marginBottom:14,display:"inline-block",border:`1px solid ${b[2]}20`}}><p style={{fontWeight:700,fontSize:"var(--t-lg)",color:b[2]}}>{b[1]}</p></div><div style={{fontFamily:"'DM Serif Display',serif",fontSize:"3.8rem",color:"#E8470A",lineHeight:1}}>{p}%</div><p style={{color:"#737373",fontWeight:500,marginBottom:24,marginTop:6}}>{score}/{QS.length} correct</p>
+  <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:22}}>{QS.map((qq,i)=><div key={i} style={{display:"flex",gap:10,alignItems:"flex-start",background:ans[i]?.c?"rgba(26,122,56,.04)":"rgba(237,73,86,.04)",borderRadius:12,padding:"10px 14px",border:`1px solid ${ans[i]?.c?"rgba(26,122,56,.12)":"rgba(237,73,86,.12)"}`}}><span style={{fontSize:16,flexShrink:0}}>{ans[i]?.c?"✅":"❌"}</span><div style={{textAlign:"left"}}><p style={{fontSize:"var(--t-xs)",fontWeight:600,color:"#0A0A0A"}}>{qq.q}</p>{!ans[i]?.c&&<p style={{fontSize:"var(--t-xs)",color:"#1A7A38",fontWeight:600,marginTop:2}}>✓ {qq.opts[qq.a]}</p>}</div></div>)}</div>
+  <button onClick={reset} style={{width:"100%",padding:16,background:"linear-gradient(135deg,#0095F6,#00B4D8)",border:"none",borderRadius:16,color:"white",fontSize:"var(--t-md)",fontWeight:600,cursor:"pointer",boxShadow:"0 6px 20px rgba(0,149,246,.32)"}}>↺ Dobara Khelo</button></div>);}
+  return(<div className="screen" style={{padding:"16px 16px 110px"}}>
+    <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}><span style={{fontSize:"var(--t-xs)",fontWeight:700,color:"#ADADAD",textTransform:"uppercase",letterSpacing:"1px"}}>Q{step+1} · {QS.length}</span><span style={{fontWeight:700,fontSize:"var(--t-sm)",color:"#0095F6",background:"rgba(0,149,246,.08)",padding:"4px 12px",borderRadius:999}}>Score: {score}</span></div>
+    <div style={{height:3,background:"#F0F0F0",borderRadius:999,overflow:"hidden",marginBottom:20}}><div style={{height:"100%",width:`${(step/QS.length)*100}%`,background:"linear-gradient(90deg,#0095F6,#00B4D8)",borderRadius:999,transition:"width .5s"}}/></div>
+    <div className="scaleIn" style={{background:"linear-gradient(135deg,#EBF7FF,#C8E8FF)",borderRadius:24,padding:24,marginBottom:18,textAlign:"center",boxShadow:"var(--s2)"}}>
+      <div style={{width:52,height:52,borderRadius:18,background:"linear-gradient(135deg,#0095F6,#00B4D8)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:28,margin:"0 auto 14px",boxShadow:"0 6px 18px rgba(0,149,246,.32)"}}>🧠</div>
+      <p style={{fontWeight:600,fontSize:"var(--t-lg)",color:"#0A0A0A",lineHeight:1.45}}>{q.q}</p>
+    </div>
+    <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      {q.opts.map((o,i)=>{const isSel=sel===i,rev=sel!==null,cor=i===q.a;return(
+        <button key={i} onClick={()=>pick(i)} className="press" style={{background:!rev?"white":cor?"rgba(26,122,56,.06)":isSel?"rgba(237,73,86,.06)":"white",border:`1.5px solid ${!rev?"#F0F0F0":cor?"#1A7A38":isSel?"#ED4956":"#F0F0F0"}`,borderRadius:16,padding:"14px 18px",cursor:rev?"default":"pointer",display:"flex",alignItems:"center",gap:14,transition:"all .25s ease",boxShadow:isSel?"var(--s2)":"var(--s1)",textAlign:"left",animation:`fadeUp .3s ease ${i*.05}s both`,opacity:0}}>
+          <div style={{width:36,height:36,borderRadius:12,background:!rev?"#FAFAFA":cor?"rgba(26,122,56,.1)":isSel?"rgba(237,73,86,.1)":"#FAFAFA",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:"var(--t-sm)",color:(rev&&(cor||isSel))?cor?"#1A7A38":"#ED4956":"#ADADAD",flexShrink:0,border:`1px solid ${!rev?"#F0F0F0":cor?"rgba(26,122,56,.3)":isSel?"rgba(237,73,86,.3)":"#F0F0F0"}`}}>
+            {rev?(cor?"✓":isSel?"✗":String.fromCharCode(65+i)):String.fromCharCode(65+i)}
+          </div>
+          <span style={{fontWeight:500,fontSize:"var(--t-sm)",color:"#0A0A0A",lineHeight:1.3,flex:1}}>{o}</span>
+        </button>
+      );})}
+    </div>
+    {sel!==null&&<div style={{animation:"fadeUp .3s ease",marginTop:14}}><div style={{background:sel===q.a?"rgba(26,122,56,.05)":"rgba(237,73,86,.05)",borderRadius:14,padding:"13px 16px",marginBottom:12,border:`1px solid ${sel===q.a?"rgba(26,122,56,.18)":"rgba(237,73,86,.18)"}`}}><p style={{fontSize:"var(--t-sm)",color:"#3A3A3A",lineHeight:1.65}}>{sel===q.a?"🎉 Sahi!":"❌ Galat."} {q.e}</p></div><button onClick={next} style={{width:"100%",padding:15,background:"linear-gradient(135deg,#0095F6,#00B4D8)",border:"none",borderRadius:14,color:"white",fontSize:"var(--t-md)",fontWeight:600,cursor:"pointer",boxShadow:"0 4px 16px rgba(0,149,246,.32)"}}>{step<QS.length-1?"Next Question →":"See Results 🏆"}</button></div>}
+  </div>);
+};
+
+// ── VOTER CARD ──
+const RIGHTS=[{e:"🗳️",t:"Vote Dene ka Adhikar",d:"Har citizen 18+ ka fundamental right.",a:"Art. 326"},{e:"🔒",t:"Secret Ballot",d:"Aapka vote completely secret hai.",a:"RPA 1951"},{e:"🚫",t:"NOTA ka Right",d:"Koi pasand nahi? NOTA = valid vote.",a:"SC 2013"},{e:"📋",t:"Form 12D Right",d:"Naam list mein nahi? Form 12D bharo.",a:"ECI Rule"},{e:"🆘",t:"Bribery Report",d:"Vote ke paise mile? 1950 pe call karo.",a:"IPC 171B"},{e:"♿",t:"PwD Rights",d:"Disabled voters — priority queue + assistance.",a:"ECI Policy"}];
+const VoterCardScreen = () => {
+  const [name,setName]=useState("");const [done,setDone]=useState(false);
+  const today=new Date().toLocaleDateString("en-IN",{year:"numeric",month:"long",day:"numeric"});
+  return(<div className="screen" style={{padding:"16px 16px 110px"}}>
+    {!done?(<div>
+      <div style={{background:"linear-gradient(135deg,#FFFBEB,#FFF0C0)",borderRadius:24,padding:28,marginBottom:20,textAlign:"center",border:"1px solid rgba(212,160,23,.18)",boxShadow:"var(--s2)"}}>
+        <div style={{width:80,height:80,borderRadius:28,background:"linear-gradient(135deg,#D4A017,#F59E0B)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:44,margin:"0 auto 16px",boxShadow:"0 8px 28px rgba(212,160,23,.32)"}} className="scaleIn">🪪</div>
+        <h3 style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.4rem",color:"#0A0A0A",marginBottom:10,fontWeight:400}}>Voter Rights Card</h3>
+        <p style={{color:"#737373",fontSize:"var(--t-sm)",lineHeight:1.65}}>Personalized certificate banao, download karo, share karo!</p>
+      </div>
+      <input value={name} onChange={e=>setName(e.target.value)} placeholder="Aapka poora naam" className="input" style={{marginBottom:14,fontSize:"var(--t-lg)",fontWeight:600}}/>
+      <button onClick={()=>name.trim()&&setDone(true)} disabled={!name.trim()} className={`btn press ${name.trim()?"btn-primary":""}`} style={{width:"100%",padding:16,borderRadius:16,fontSize:"var(--t-md)",background:!name.trim()?"#DBDBDB":"",color:!name.trim()?"#ADADAD":"white",boxShadow:!name.trim()?"none":""}}>Generate My Card →</button>
+      <div className="card" style={{marginTop:16,padding:18}}><p style={{fontSize:"var(--t-xs)",fontWeight:700,color:"#ADADAD",textTransform:"uppercase",letterSpacing:"1px",marginBottom:14}}>Card mein kya hoga</p>{RIGHTS.map((r,i)=><div key={i} style={{display:"flex",gap:12,marginBottom:10,paddingBottom:10,borderBottom:i<RIGHTS.length-1?"1px solid #F0F0F0":"none"}}><div style={{width:36,height:36,borderRadius:10,background:i%2===0?"rgba(232,71,10,.07)":"rgba(26,122,56,.07)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0}}>{r.e}</div><p style={{fontWeight:600,fontSize:"var(--t-sm)",color:"#0A0A0A",alignSelf:"center"}}>{r.t} <span style={{fontSize:"var(--t-xs)",fontWeight:700,color:"#E8470A",background:"rgba(232,71,10,.07)",padding:"1px 7px",borderRadius:999}}>{r.a}</span></p></div>)}</div>
+    </div>):(
+    <div>
+      <div style={{background:"linear-gradient(145deg,#0A0A0A,#1A1A1A,#0F1A0F)",borderRadius:24,padding:26,marginBottom:16,border:"1px solid rgba(255,255,255,.07)",boxShadow:"var(--s4)",position:"relative",overflow:"hidden",animation:"scaleIn .4s ease"}}>
+        <div style={{display:"flex",height:4,borderRadius:4,overflow:"hidden",marginBottom:22}}><div style={{flex:1,background:"#E8470A"}}/><div style={{flex:1,background:"rgba(255,255,255,.7)"}}/><div style={{flex:1,background:"#1A7A38"}}/></div>
+        <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:20}}><div style={{width:52,height:52,borderRadius:18,background:"rgba(232,71,10,.14)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:28,border:"1px solid rgba(232,71,10,.22)",flexShrink:0}}>🗳️</div><div style={{flex:1}}><p style={{fontFamily:"'DM Serif Display',serif",fontWeight:400,fontSize:"1.3rem",color:"white",lineHeight:1}}>ElectionDost</p><p style={{color:"rgba(255,255,255,.45)",fontSize:"var(--t-xs)",marginTop:2,fontWeight:500,letterSpacing:".5px"}}>Voter Rights Certificate</p></div><div style={{background:"rgba(232,71,10,.15)",border:"1px solid rgba(232,71,10,.22)",borderRadius:12,padding:"6px 12px"}}><p style={{color:"#FF9A3C",fontWeight:700,fontSize:"var(--t-xs)",textAlign:"center"}}>🇮🇳 INDIA</p></div></div>
+        <div style={{background:"rgba(255,255,255,.05)",borderRadius:16,padding:"14px 18px",marginBottom:20,border:"1px solid rgba(255,255,255,.07)"}}><p style={{color:"rgba(255,255,255,.35)",fontSize:"var(--t-xs)",fontWeight:700,textTransform:"uppercase",letterSpacing:"1.5px",marginBottom:4}}>Certificate Issued To</p><p style={{fontFamily:"'DM Serif Display',serif",fontWeight:400,fontSize:"1.6rem",color:"#FF9A3C",lineHeight:1}}>{name}</p><p style={{color:"rgba(255,255,255,.28)",fontSize:"var(--t-xs)",marginTop:6}}>{today}</p></div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:20}}>{RIGHTS.map((r,i)=><div key={i} style={{background:"rgba(255,255,255,.04)",borderRadius:12,padding:"11px 13px",border:"1px solid rgba(255,255,255,.06)"}}><span style={{fontSize:18}}>{r.e}</span><p style={{fontWeight:600,fontSize:"var(--t-xs)",color:"rgba(255,255,255,.82)",marginTop:5,marginBottom:1,lineHeight:1.25}}>{r.t}</p><p style={{fontSize:".6rem",color:"rgba(255,255,255,.3)",fontWeight:600}}>{r.a}</p></div>)}</div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",paddingTop:14,borderTop:"1px solid rgba(255,255,255,.07)"}}><div><p style={{color:"rgba(255,255,255,.3)",fontSize:".6rem",fontWeight:700,textTransform:"uppercase",letterSpacing:"1.5px"}}>ECI Helpline</p><p style={{fontFamily:"'DM Serif Display',serif",fontSize:"1.7rem",color:"#FF9A3C",lineHeight:1}}>1950</p><p style={{color:"rgba(255,255,255,.3)",fontSize:".6rem",fontWeight:500}}>24/7 · Toll Free</p></div><div style={{textAlign:"right"}}><p style={{color:"rgba(255,255,255,.25)",fontSize:".6rem",fontWeight:700,textTransform:"uppercase"}}>Powered by</p><p style={{fontFamily:"'DM Serif Display',serif",fontSize:".95rem",color:"rgba(255,255,255,.65)",fontWeight:400}}>ElectionDost v2.3</p></div></div>
+      </div>
+      <div className="card" style={{padding:20,marginBottom:14}}><p style={{fontSize:"var(--t-xs)",fontWeight:700,color:"#ADADAD",textTransform:"uppercase",letterSpacing:"1px",marginBottom:16}}>Your Complete Rights</p>{RIGHTS.map((r,i)=><div key={i} style={{display:"flex",gap:14,marginBottom:14,paddingBottom:14,borderBottom:i<RIGHTS.length-1?"1px solid #F0F0F0":"none"}}><div style={{width:42,height:42,borderRadius:14,background:i%2===0?"rgba(232,71,10,.07)":"rgba(26,122,56,.07)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>{r.e}</div><div><p style={{fontWeight:600,fontSize:"var(--t-sm)",color:"#0A0A0A",marginBottom:3}}>{r.t} <span style={{background:"rgba(232,71,10,.08)",color:"#E8470A",fontSize:"var(--t-xs)",fontWeight:700,padding:"1px 7px",borderRadius:999}}>{r.a}</span></p><p style={{fontSize:"var(--t-xs)",color:"#737373",lineHeight:1.6}}>{r.d}</p></div></div>)}</div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}><button onClick={()=>{setDone(false);setName("");}} className="btn btn-ghost press" style={{padding:14,borderRadius:14,fontSize:"var(--t-sm)"}}>✏️ Edit</button><button className="btn btn-primary press" style={{padding:14,borderRadius:14,fontSize:"var(--t-sm)"}}>📤 Share</button></div>
+      <div style={{background:"rgba(26,122,56,.05)",borderRadius:14,padding:"12px 16px",textAlign:"center",border:"1px solid rgba(26,122,56,.12)"}}><p style={{fontSize:"var(--t-xs)",fontWeight:600,color:"#1A7A38"}}>🗳️ Aapka vote — aapki awaaz. Use it wisely.</p></div>
+    </div>)}
+  </div>);
+};
+
+// ── APP ──
+function App() {
+  const [splash,setSplash]=useState(true);
+  const [screen,setScreen]=useState("home");
+  if(splash) return <Splash done={()=>setSplash(false)}/>;
+  return(
+    <div style={{maxWidth:430,margin:"0 auto",minHeight:"100vh",position:"relative",overflowX:"hidden"}}>
+      <BG/>
+      <div style={{position:"relative",zIndex:1}}>
+        <TopBar screen={screen} nav={setScreen}/>
+        {screen==="home"       && <HomeScreen nav={setScreen}/>}
+        {screen==="chat"       && <ChatScreen/>}
+        {screen==="simulator"  && <SimScreen/>}
+        {screen==="mythbuster" && <MythBusterScreen/>}
+        {screen==="pincode"    && <PincodeScreen/>}
+        {screen==="quiz"       && <QuizScreen/>}
+        {screen==="votercard"  && <VoterCardScreen/>}
+      </div>
+      <BottomNav active={screen} nav={setScreen}/>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
